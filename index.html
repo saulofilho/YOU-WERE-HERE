@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>YOU WERE HERE</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<body>
+<div id="palco">
+  <canvas id="globo" tabindex="0" role="application" aria-label="Globe with your photos. Arrow keys turn it, plus and minus zoom. With photos selected, Enter pins them at the centre."></canvas>
+  <div id="zoom"><button type="button" id="mais" aria-label="Zoom in">+</button><button type="button" id="menos" aria-label="Zoom out">−</button></div>
+  <div id="recados">
+    <div id="aviso" hidden><p role="status"></p><button type="button" id="desfaz">Undo</button></div>
+    <div id="dica" hidden><p aria-live="polite"></p><button type="button" id="larga">Cancel</button></div>
+  </div>
+</div>
+<main id="lado">
+  <h1>YOU WERE HERE</h1>
+  <p id="simulado" hidden><b>Fake Google.</b> Nothing here talks to the real one.</p>
+
+  <section id="foto" hidden aria-labelledby="lugar">
+    <canvas id="arte" role="img"></canvas>
+    <h2 id="lugar" tabindex="-1"></h2>
+    <div class="faixa"><p id="data"></p><div class="passa"><button type="button" id="antes" aria-label="Previous photo">‹</button><span id="conta"></span><button type="button" id="depois" aria-label="Next photo">›</button></div></div>
+    <form id="nome" hidden><label for="campo">Place name</label><input id="campo" maxlength="60" autocomplete="off"><button class="cheio">Save</button></form>
+    <div class="botoes"><button type="button" id="renomeia">Rename</button><button type="button" id="move">Move</button><button type="button" id="tira">Take off the globe</button><button type="button" id="fecha">Close</button></div>
+  </section>
+
+  <section id="bandeja" hidden aria-labelledby="tb">
+    <h2 id="tb"></h2>
+    <p>Select a photo, or a whole day, and click the globe.</p>
+    <div id="dias"></div>
+    <div class="botoes"><button type="button" id="apaga" hidden></button></div>
+  </section>
+
+  <section id="fincadas" hidden aria-labelledby="tf"><h2 id="tf"></h2><div class="grade" id="lista"></div></section>
+
+  <section id="google" aria-labelledby="tg">
+    <h2 id="tg">Google Photos</h2>
+    <p id="gtexto" aria-live="polite"></p>
+    <progress id="gbarra" hidden></progress>
+    <pre id="gcomando" hidden>node relay.mjs</pre>
+    <div class="botoes" id="gbotoes"></div>
+  </section>
+
+  <section id="semconta" aria-labelledby="ts">
+    <h2 id="ts">Without a Google account</h2>
+    <p>Try five sample photos, drawn in code, or open files from your computer. If a file has GPS, its pin lands by itself.</p>
+    <div class="botoes"><button type="button" id="exemplos"></button><input type="file" id="arq" accept="image/*" multiple><label class="botao" for="arq">Open photos from this computer</label></div>
+  </section>
+  <p class="nota">The pixel art stays in this browser only. Clearing the site’s data deletes everything.</p>
+</main>
+
+<dialog id="config" aria-labelledby="tc">
+  <form method="dialog" id="fconfig">
+    <h2 id="tc">Connect your Google account</h2>
+    <p>Google asks for a Client ID that only you can create. It is free, and you do it once.</p>
+    <ol>
+      <li>Create a project in the <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud console</a>.</li>
+      <li>Open the <a href="https://console.cloud.google.com/apis/library/photospicker.googleapis.com" target="_blank" rel="noopener">Google Photos Picker API</a> and click <b>Enable</b>. The “Google Picker API” is a different one.</li>
+      <li>In <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a>, fill in an app name and your email. Choose the <b>External</b> audience.</li>
+      <li>In <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Audience</a>, add your email under <b>Test users</b>.</li>
+      <li>In <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Clients</a>, create a <b>Web application</b>. Under <b>Authorized JavaScript origins</b>, enter <code id="origem"></code>. Leave the redirect URIs empty.</li>
+      <li>Copy the Client ID and paste it here. The client secret is not used, so do not paste it anywhere.</li>
+    </ol>
+    <label for="cid">Client ID</label>
+    <input id="cid" autocomplete="off" spellcheck="false" placeholder="123456-abc.apps.googleusercontent.com" aria-describedby="cerro">
+    <p id="cerro" role="alert"></p>
+    <div class="botoes"><button class="cheio" value="salva">Save</button><button type="button" id="cfecha">Cancel</button></div>
+  </form>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

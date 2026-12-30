@@ -1,0 +1,51 @@
+# YOU WERE HERE
+
+Your photos on a pixel-art globe: pick photos from Google Photos, click the globe to say where each one was taken, and click a pin to open the photo in pixel art, with its place and date.
+
+Plain HTML, CSS and JavaScript. No build, no libraries.
+
+Serve this folder on port 9703 and open http://localhost:9703. Use `localhost`, not `127.0.0.1`: both the Google sign-in and your saved photos belong to one address.
+
+## Connect your Google account
+
+You do this once. The same steps, with links, appear when you click **Connect Google Photos**.
+
+1. Create a project: https://console.cloud.google.com/projectcreate
+2. Enable the **Google Photos Picker API**: https://console.cloud.google.com/apis/library/photospicker.googleapis.com (the "Google Picker API" is a different one).
+3. In https://console.cloud.google.com/auth/overview fill in an app name and your email, with the **External** audience.
+4. In https://console.cloud.google.com/auth/audience add your email under **Test users**.
+5. In https://console.cloud.google.com/auth/clients create a **Web application** client. Authorized JavaScript origin: `http://localhost:9703`. Leave the redirect URIs empty.
+6. Copy the **Client ID**, click Connect Google Photos on the site and paste it. The client secret is not used.
+
+Google says changes can take from 5 minutes to a few hours. The sign-in should warn about an unverified app: that is your own app.
+
+Google also has a **Personal** mode (https://console.cloud.google.com/auth/overview/personal), for the account that created the project only, with no test users and no warning. The choice cannot be undone in that project.
+
+## The relay
+
+    node relay.mjs
+
+The site first tries to download images straight from Google. If the browser blocks that, the site asks for this program. It listens on this machine only (127.0.0.1:9704), answers only the page on :9703, fetches only from `lh3.googleusercontent.com`, and stores and logs nothing.
+
+**GitHub Pages has no server.** If direct downloads turn out not to work with real photos, a published version can connect and pick but not receive the images. Samples and files from the computer would work there. Google Photos would need a relay hosted somewhere else, which your photos and token would pass through, and a new `js/download.js`. Other people would also have to be on the test user list, or the app would have to pass Google's verification.
+
+To see which path was used, open the browser console: the line starts with `[you-were-here]`.
+
+## What is saved
+
+In this browser's IndexedDB: the pixel-art version, date, place and file name. In localStorage: the Client ID, which is not a secret. The token lives only in the tab's memory. The original photo is not kept.
+
+Google gives dates in universal time and the site shows them in this computer's time zone. A photo taken far away around midnight can be off by one day.
+
+## Tests
+
+With the site running on :9703 and Google Chrome installed:
+
+    node --test tests/relay.test.mjs
+    node tests/browser.mjs connect & node tests/browser.mjs pins & wait
+
+To play with the fake Google by hand: `node tests/fake-google.mjs`, then http://localhost:9703/?fake
+
+## Credits
+
+The globe, the outlines of the Earth, the converter and the sample photos come from `globo/moodboard/`. MARQUEE, PRECINCT and IBM Plex Sans: SIL OFL (`fonts/OFL.txt`). Reference cities: tz database, public domain.
