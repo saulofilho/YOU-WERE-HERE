@@ -10,6 +10,14 @@ Plain HTML, CSS and JavaScript. No build, no libraries.
 
 Serve this folder on port 9703 and open http://localhost:9703. Use `localhost`, not `127.0.0.1`: both the Google sign-in and your saved photos belong to one address.
 
+## The map
+
+- **Five styles:** Cobalt, Classic, Orbit, Engraving and Poster. The choice is kept in the browser. Classic, Orbit and Engraving show the real night right now; it fades out as you zoom in.
+- **Zoom in** with the wheel, a pinch, the buttons or `+`: coasts, islands, lakes, rivers, borders and the names of 7,342 places appear as you get closer. The place under the pointer stays under it.
+- **Zoom out** past the globe: the Earth shrinks next to the Moon, and then the Milky Way takes over, with the spot where you were. Drag to tilt it. **Back to Earth** returns.
+
+**Real:** coasts, islands, lakes, rivers, glaciers, borders and places, from Natural Earth at 1:10 million, so a small beach or a small island can be missing. **Drawn:** forests, deserts, mountains, relief, clouds and the shape and streets of towns. The Moon is far too close.
+
 ## Bring your whole library: Google Takeout
 
 The easiest way, and the only one where Google also hands over the places. It needs no Client ID and no relay, and works on GitHub Pages.
@@ -57,13 +65,15 @@ Google gives dates in universal time and the site shows them in this computer's 
 
 With the site running on :9703 and Google Chrome installed:
 
-    node --test tests/relay.test.mjs tests/takeout.test.mjs
-    for g in connect pins files; do node tests/browser.mjs $g & done; wait
+    node --test tests/*.test.mjs
+    for g in connect pins files map; do node tests/browser.mjs $g & done; wait
 
 To play with the fake Google by hand: `node tests/fake-google.mjs`, then http://localhost:9703/?fake
 
 The icon and the share image are drawn by the site's own code: `node tools/images.mjs` makes them again.
 
+`node tools/map.mjs <folder>` makes the map files again from the Natural Earth 1:10m `.geojson` files (land, minor_islands, lakes, rivers_lake_centerlines, admin_0_boundary_lines_land, glaciated_areas and populated_places_simple, without the `ne_10m_` prefix).
+
 ## Credits
 
-The globe, the outlines of the Earth, the converter and the sample photos come from `globo/moodboard/`. MARQUEE, PRECINCT and IBM Plex Sans: SIL OFL (`fonts/OFL.txt`). Reference cities: tz database, public domain.
+Map data: [Natural Earth](https://www.naturalearthdata.com), public domain. Map styles from Hello World and the Milky Way from [WEB-GALAXY](https://github.com/saulofilho/WEB-GALAXY). The globe, the converter and the sample photos come from `globo/moodboard/`. MARQUEE, PRECINCT and IBM Plex Sans: SIL OFL (`fonts/OFL.txt`). Reference cities: tz database, public domain.

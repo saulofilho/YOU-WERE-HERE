@@ -1,0 +1,8 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { pinta, abreMapa, mundo, LADO, K0 } from '../js/ground.js';
+const le = f => readFileSync(new URL('../assets/' + f, import.meta.url)), b = le('map.bin'), linhas = abreMapa(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), cidades = JSON.parse(le('cities.json')), mar = mundo();
+const chao = (n, lo, la) => { const K = K0 << n, x = Math.floor((lo + 180) * K), y = Math.floor((90 - la) * K), i = Math.floor(x / LADO), j = Math.floor(y / LADO), t = pinta(K, i * LADO, j * LADO, LADO, LADO, linhas, mar, cidades); return t[(y - j * LADO) * LADO + x - i * LADO] & 15; };
+const SECO = [3, 4, 5, 6, 7, 8, 9, 11], MOLHADO = [0, 1, 2, 10, 12];
+test('land and water are where they should be, far and near', () => { for (const n of [0, 3, 6]) { for (const [q, lo, la] of [['Brasília', -47.9, -15.8], ['Madrid', -3.7, 40.4], ['Greenland', -40, 72], ['South Pole', 0, -89]]) assert(SECO.includes(chao(n, lo, la)), `${q} ${n}`); for (const [q, lo, la] of [['Atlantic', -30, 0], ['Guanabara Bay', -43.15, -22.8], ['Caspian', 51, 41], ['Lake Superior', -87.5, 47.7]].slice(n ? 0 : 2, n ? 4 : 4).concat([['Atlantic', -30, 0]])) assert(MOLHADO.includes(chao(n, lo, la)), `${q} ${n}`); } });
+test('towns appear close up', () => { assert.equal(chao(5, -46.63, -23.55), 11); assert.equal(chao(5, 2.35, 48.87) === 11 || chao(5, 2.34, 48.85) === 11, true); });
+test('squares side by side match at the seam', () => { const K = K0 << 4, a = pinta(K, 8000, 7000, 60, 20, linhas, mar, cidades), c = pinta(K, 8030, 7000, 60, 20, linhas, mar, cidades); for (let y = 0; y < 20; y++) for (let x = 0; x < 30; x++) assert.equal(a[y * 60 + 30 + x], c[y * 60 + x]); });

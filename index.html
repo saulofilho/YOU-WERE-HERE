@@ -27,7 +27,10 @@
 <link rel="stylesheet" href="style.css">
 <body>
 <div id="palco">
-  <canvas id="globo" tabindex="0" role="application" aria-label="Globe with your photos. Arrow keys turn it, plus and minus zoom. With photos selected, Enter pins them at the centre."></canvas>
+  <canvas id="globo" tabindex="0" role="application" aria-label="Globe with your photos. Arrow keys turn it, plus and minus zoom, from a single city out to the Milky Way. With photos selected, Enter pins them at the centre."></canvas>
+  <div id="nomes" aria-hidden="true"></div>
+  <fieldset id="estilos"><legend class="fala">Map style</legend></fieldset>
+  <button type="button" id="voltar" hidden>Back to Earth</button>
   <div id="zoom"><button type="button" id="mais" aria-label="Zoom in">+</button><button type="button" id="menos" aria-label="Zoom out">−</button></div>
   <div id="recados">
     <div id="aviso" hidden><p role="status"></p><button type="button" id="desfaz">Undo</button></div>
@@ -77,6 +80,7 @@
     <div class="botoes"><button type="button" id="exemplos"></button><input type="file" id="arq" accept="image/*" multiple><label class="botao" for="arq">Open photos from this computer</label></div>
   </section>
   <p class="nota">The pixel art stays in this browser only. Clearing the site’s data deletes everything.</p>
+  <p class="nota">Map: Natural Earth. Coasts, rivers, borders and cities are real; forests, hills and town streets are drawn.</p>
 </main>
 
 <div id="solta" hidden><p>Drop your Takeout folder or your photos</p></div>

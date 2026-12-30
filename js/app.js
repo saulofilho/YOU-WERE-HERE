@@ -1,5 +1,5 @@
 import { tela, ret, linha, grad, texto } from './px.js';
-import { Globo, mao, perto } from './globe.js';
+import { Globo, mao, perto, carrega, cidades, completo, ESTILOS, PERTO, LONGE } from './globe.js';
 import { converte, exif } from './photo.js';
 import { FOTOS as EXEMPLOS } from './samples.js';
 import * as banco from './store.js';
@@ -15,7 +15,7 @@ const noGlobo = () => [...fotos.values()].filter(posta).sort(porData), soltas = 
 const dataCurta = d => d ? new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'no date';
 const dataLonga = d => d ? new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'No date';
 const coord = (lo, la) => `${Math.abs(la).toFixed(1)}° ${la < 0 ? 'S' : 'N'}, ${Math.abs(lo).toFixed(1)}° ${lo < 0 ? 'W' : 'E'}`;
-const nomeDe = (lo, la) => { const p = perto(lo, la); return p.km < 60 ? p.nome : p.km < 700 ? `Near ${p.nome}` : coord(lo, la); };
+const nomeDe = (lo, la, nivel) => { const p = perto(lo, la, nivel); return p.km < 25 ? p.nome : p.km < 400 ? `Near ${p.nome}` : coord(lo, la); };
 // ---------- saving ----------
 const png = c => new Promise((ok, nao) => c.toBlob(b => b ? ok(b) : nao(new Error('png')), 'image/png'));
 const limpa = ({ cvArte, cvMini, url, ...f }) => f;
@@ -31,12 +31,13 @@ $('#desfaz').onclick = async () => { const f = volta; avisa(''); await f?.(); };
 const fincando = () => movendo ? [movendo] : [...marcadas].map(id => fotos.get(id)).filter(Boolean);
 function dica() {
   const l = fincando(), v = seta && gl.inverso(...seta); $('#dica').hidden = !l.length; cv.classList.toggle('finca', !!l.length); if (!l.length) return;
-  const t = movendo ? 'Click the photo’s new place.' : `Where ${l.length === 1 ? 'was this photo' : `were these ${l.length} photos`} taken${l.every(f => f.data && f.data === l[0].data) ? ` on ${dataLonga(l[0].data)}` : ''}? Click the globe.`; $('#dica p').textContent = v ? `${t} ${nomeDe(...v)}.` : t;
+  const t = movendo ? 'Click the photo’s new place.' : `Where ${l.length === 1 ? 'was this photo' : `were these ${l.length} photos`} taken${l.every(f => f.data && f.data === l[0].data) ? ` on ${dataLonga(l[0].data)}` : ''}? Click the globe.`; $('#dica p').textContent = v ? `${t} ${nomeClique(...v)}.` : t;
 }
 const larga = () => { movendo = null; marcadas.clear(); pinta(); };
 $('#larga').onclick = larga; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#config').open && fincando().length) larga(); });
 // ---------- pinning ----------
-async function finca(lo, la, lugar = nomeDe(lo, la)) {
+const nomeClique = (lo, la) => nomeDe(lo, la, gl.nivel + 2.2); // from far away, a click means a big city, not the village beside it
+async function finca(lo, la, lugar = nomeClique(lo, la)) {
   const l = fincando(), antes = l.map(f => [f, f.lo, f.la, f.lugar]), movia = movendo, dia = l[0].data; l.forEach(f => Object.assign(f, { lo, la, lugar })); movendo = null; marcadas.clear();
   // when pinning in a row, move on to the next day
   const resto = soltas(); if (!movia && resto.length) resto.filter(f => f.data === (resto.find(x => (x.data || '9') >= (dia || '9')) || resto[0]).data).forEach(f => marcadas.add(f.id));
@@ -93,17 +94,42 @@ const fator = () => innerWidth >= 1600 && innerHeight >= 860 ? 3 : 2;
 // ---------- globe ----------
 function mede() {
   const r = $('#palco').getBoundingClientRect(), e = r.width < 600 ? 2 : 3, w = Math.max(80, Math.round(r.width / e)), h = Math.max(80, Math.round(r.height / e)), lado = largo.matches ? $('#lado').offsetWidth / e : 0, livre = w - lado;
-  g = tela(w, h, cv); const f = tela(w, h); grad(f, 0, 0, w, h, ['#1c2a94', '#2438b0', '#2c49c4']); gl.mede(w, h, Math.round(livre / 2), Math.round(h / 2), Math.floor(Math.min(livre * .42, h * .41)), f.getImageData(0, 0, w, h)); agrupa.velho = true;
+  g = tela(w, h, cv); const f = tela(w, h); grad(f, 0, 0, w, h, gl.pele.ceu); gl.escala = e; gl.mede(w, h, Math.round(livre / 2), Math.round(h / 2), Math.floor(Math.min(livre * .42, h * .41)), f.getImageData(0, 0, w, h)); agrupa.velho = true;
 }
+// ---------- map styles ----------
+const CHAVE = 'globo-fotos:style', guardado = () => { try { return localStorage.getItem(CHAVE); } catch { return null; } };
+function estilo(nome) { if (!Object.hasOwn(ESTILOS, nome)) nome = 'cobalt'; gl.estilo(nome); document.documentElement.dataset.estilo = nome; $('meta[name=theme-color]').content = gl.pele.ceu[0]; if (g) mede(); return nome; }
+$('#estilos').insertAdjacentHTML('beforeend', Object.entries(ESTILOS).map(([k, p]) => `<label><input type="radio" name="estilo" value="${k}">${p.nome}</label>`).join('')); $(`#estilos [value=${estilo(guardado())}]`).checked = true;
+$('#estilos').onchange = e => { estilo(e.target.value); try { localStorage.setItem(CHAVE, e.target.value); } catch {} };
+// ---------- names on the map ----------
+const placas = new Map(); let vistasAntes = '';
+function nomes() {
+  const e = cv.clientWidth / cv.width, W = cv.clientWidth, H = cv.clientHeight, livre = gl.cx * 2 * e, usados = [], fica = new Set(), l = [];
+  if (gl.nomes.length) for (const q of gl.nomes) l.push({ id: q.texto, texto: q.texto, x: q.x, y: q.y, tipo: q.eu ? 'eu' : 'braco' });
+  else if (gl.zoom > 2 && cidades.length) { const lim = gl.nivel + .4, s = [gl.inverso(gl.cx, gl.cy), gl.inverso(0, 0), gl.inverso(gl.cx * 2 - 1, gl.h - 1)], dy = s[1] && s[2] ? Math.max(3, Math.abs(s[1][1] - s[2][1])) : 99;
+    for (const c of cidades) { if (c[4] > lim || l.length > 160) break; if (Math.abs(c[2] - gl.lat) > dy) continue; const [x, y, z] = gl.ponto(c[1], c[2]); if (z > .2 && x > 4 && y > 4 && x < gl.cx * 2 - 4 && y < gl.h - 4) l.push({ id: c[1] + ',' + c[2], texto: c[0], x, y, tipo: c[5] ? 'capital' : 'cidade' }); } }
+  for (const p of pinos.vistos || []) usados.push([(p.X - 12) * e, (p.Y - 12) * e, 28 * e, 24 * e]);
+  for (const q of l) {
+    const x = Math.round(q.x * e), y = Math.round(q.y * e), w = q.texto.length * (q.tipo === 'eu' ? 10 : 7.4) + 14, X = x + 6, Y = y - 10; if (X + w > livre || Y < 60 || Y + 20 > H || (X < 72 && Y > H - 116)) continue;
+    if (usados.some(u => X < u[0] + u[2] && u[0] < X + w && Y < u[1] + u[3] && u[1] < Y + 20) || fica.size > 26) continue; usados.push([x - 4, Y, w + 10, 20]);
+    let p = placas.get(q.id); if (!p) { p = document.createElement('span'); p.textContent = q.texto; $('#nomes').append(p); placas.set(q.id, p); } p.className = q.tipo; p.style.transform = `translate(${X}px,${Y}px)`; fica.add(q.id);
+    if (q.tipo === 'cidade' || q.tipo === 'capital') { ret(g, q.x - 2, q.y - 2, 4, 4, '#141c4a'); ret(g, q.x - 1, q.y - 1, 2, 2, '#ffffff'); }
+  }
+  for (const [k, p] of placas) if (!fica.has(k)) { p.remove(); placas.delete(k); }
+  const modo = gl.zoom < .3 ? 'longe' : gl.R * e > livre * .5 ? 'cheio' : ''; if (modo !== vistasAntes) { vistasAntes = modo; document.body.dataset.mapa = modo; $('#voltar').hidden = modo !== 'longe'; }
+  $('#mais').disabled = gl.zoom >= PERTO * .999; $('#menos').disabled = gl.zoom <= LONGE * 1.001;
+}
+$('#voltar').onclick = () => { gl.zoomPara(1); cv.focus(); };
 function agrupa() { // pins that would overlap become one. The limit is an angle, so it holds while the globe turns
-  if (!agrupa.velho && agrupa.R === gl.R) return; agrupa.velho = false; agrupa.R = gl.R; const lim = Math.cos(Math.min(1, 20 / gl.R)), rad = Math.PI / 180; grupos = [];
-  for (const f of noGlobo()) { const a = f.lo * rad, b = f.la * rad, v = [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)], q = grupos.find(q => q.v[0] * v[0] + q.v[1] * v[1] + q.v[2] * v[2] > lim); if (q) q.l.push(f); else grupos.push({ v, l: [f], lo: f.lo, la: f.la }); }
+  if (!agrupa.velho && agrupa.R === gl.R) return; agrupa.velho = false; agrupa.R = gl.R; const lim = Math.cos(Math.min(1, 20 / gl.R)), rad = Math.PI / 180; grupos = []; const lado = Math.max(1e-9, Math.sqrt(2 - 2 * lim)), casas = new Map();
+  for (const f of noGlobo()) { const a = f.lo * rad, b = f.la * rad, v = [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)], c = v.map(e => Math.floor(e / lado)); let q; for (let i = -1; i < 2 && !q; i++) for (let j = -1; j < 2 && !q; j++) for (let k = -1; k < 2 && !q; k++) q = casas.get(`${c[0] + i},${c[1] + j},${c[2] + k}`)?.find(q => q.v[0] * v[0] + q.v[1] * v[1] + q.v[2] * v[2] >= lim); if (q) q.l.push(f); else { q = { v, l: [f], lo: f.lo, la: f.la }; grupos.push(q); const k = c.join(); casas.has(k) ? casas.get(k).push(q) : casas.set(k, [q]); } }
 }
 // small 3x5 digits, right-aligned, so crowded pins stay readable
 const NUM = ['75557', '26227', '71747', '71717', '55711', '74717', '74757', '71111', '75757', '75717'];
 function numero(q, dir, y) { const t = String(q), w = t.length * 4 + 1, x = dir - w + 2; ret(g, x, y, w, 7, '#141c4a'); [...t].forEach((c, i) => [...NUM[c]].forEach((l, j) => { for (let b = 0; b < 3; b++) if (l >> (2 - b) & 1) ret(g, x + 1 + i * 4 + b, y + 1 + j, 1, 1, '#ffffff'); })); }
 function pinos() {
-  agrupa(); const vistos = grupos.map(q => { const eu = aberta && q.l.includes(aberta), f = eu ? aberta : q.l[0]; return { q, f, eu, a: gl.ponto(q.lo, q.la), b: gl.ponto(q.lo, q.la, eu ? 24 : 15) }; }).filter(p => p.a[2] > .08).sort((a, b) => a.eu - b.eu || a.a[2] - b.a[2]);
+  if (gl.zoom < .45) { pinos.vistos = []; return; }
+  agrupa(); const vistos = grupos.map(q => { const eu = aberta && q.l.includes(aberta), f = eu ? aberta : q.l[0]; return { q, f, eu, a: gl.ponto(q.lo, q.la), b: gl.ponto(q.lo, q.la, eu ? 24 : 15) }; }).filter(p => p.a[2] > .08 && p.a[0] > -20 && p.a[1] > -20 && p.a[0] < gl.w + 20 && p.a[1] < gl.h + 40).sort((a, b) => a.eu - b.eu || a.a[2] - b.a[2]);
   for (const p of vistos) {
     const [x, y] = p.a.map(Math.round), X = Math.round(p.b[0]), Y = Math.round(p.b[1]) - 9; ret(g, x - 2, y - 1, 5, 2, '#24409c'); linha(g, x, y, X, Y, '#ffffff');
     if (p.eu && largo.matches) { const e = cv.width / cv.clientWidth, r = $('#arte').getBoundingClientRect(), fx = r.left * e - 2, fy = (r.top + r.height / 2) * e, d = fy > 6 && r.width ? fx - X : 0; for (let i = 12; i < d; i += 4) { const k = i / d; ret(g, X + i, Y + (fy - Y) * k * k * (3 - 2 * k), 2, 1, '#ff8a7a'); } }
@@ -116,14 +142,15 @@ function pinos() {
 }
 const pinoEm = (x, y) => pinos.vistos?.findLast(p => Math.abs(p.X - x) < 13 && Math.abs(p.Y - y) < 11);
 mao(cv, gl, {
-  clique(x, y) { const p = pinoEm(x, y), v = gl.inverso(x, y); if (fincando().length) { if (p && !(movendo && p.q.l.length === 1 && p.f === movendo)) finca(p.f.lo, p.f.la, p.f.lugar); else if (v) finca(...v); } else if (p) abre(p.eu ? p.f : p.q.l[0], p.q.l); },
+  clique(x, y) { if (gl.zoom < .45) { gl.zoomPara(1); return; } const p = pinoEm(x, y), v = gl.inverso(x, y); if (fincando().length) { if (p && !(movendo && p.q.l.length === 1 && p.f === movendo)) finca(p.f.lo, p.f.la, p.f.lugar); else if (v) finca(...v); } else if (p) abre(p.eu ? p.f : p.q.l[0], p.q.l); },
   passa(x, y) { seta = x === null ? null : [x, y]; cv.classList.toggle('pino', !!seta && !!pinoEm(x, y)); if (fincando().length) { gl.sujo = true; dica(); } },
 });
-cv.addEventListener('keydown', e => { if (e.key === 'Enter' && fincando().length) finca(...gl.inverso(gl.cx, gl.cy)); });
+cv.addEventListener('keydown', e => { if (e.key === 'Enter' && fincando().length && gl.zoom >= .45) finca(...gl.inverso(gl.cx, gl.cy)); });
 for (const e of ['focus', 'blur']) cv.addEventListener(e, () => { gl.sujo = true; });
-$('#mais').onclick = () => gl.aproxima(1.5); $('#menos').onclick = () => gl.aproxima(1 / 1.5); $('#lado').addEventListener('scroll', () => { if (aberta) gl.sujo = true; });
+$('#mais').onclick = () => gl.zoomPara((gl.zvai || gl.zoom) * 1.9); $('#menos').onclick = () => gl.zoomPara((gl.zvai || gl.zoom) / 1.9); $('#lado').addEventListener('scroll', () => { if (aberta) gl.sujo = true; });
 new ResizeObserver(() => { mede(); }).observe($('#palco')); largo.addEventListener('change', mede); mede();
-let ult = 0; const quadro = t => { requestAnimationFrame(quadro); if (t - ult < 30) return; const dt = Math.min(120, t - ult); ult = t; gl.passo(dt, t, !aberta && !fincando().length); desenhaArte(t); if (gl.sujo) { gl.sujo = false; gl.desenha(g); pinos(); } }; requestAnimationFrame(quadro);
+let ult = 0; const quadro = t => { requestAnimationFrame(quadro); if (t - ult < 30) return; const dt = Math.min(120, t - ult); ult = t; gl.passo(dt, t, !aberta && !fincando().length); desenhaArte(t); if (gl.sujo) { gl.sujo = false; gl.desenha(g); pinos(); nomes(); if (fincando().length) dica(); } }; requestAnimationFrame(quadro);
+carrega(() => { gl.sujo = true; }); if (SIMULADO) window.teste = { gl, completo };
 // ---------- without an account ----------
 $('#exemplos').onclick = async () => {
   const l = [...fotos.values()].filter(f => f.origem === 'exemplo'); if (l.length) { await tiraDeVez(l); avisa('Samples removed.', () => poe(l)); return; }
@@ -200,7 +227,7 @@ function pintaGoogle(fase = 'livre', d = {}) {
 }
 const resumo = () => { const { auto, sem } = chegada; return [`${n(auto.length + sem.length, 'photo', 'photos')} arrived.`, auto.length && `${n(auto.length, 'was', 'were')} pinned with others from the same day.`, sem.length && `${n(sem.length, 'needs', 'need')} a place: click the globe.`].filter(Boolean).join(' '); };
 function chegou() { // go straight to pinning, starting with the first day that has no place
-  const { auto, sem } = chegada; if (sem.length && !fincando().length) { const d = [...sem].sort(porData)[0].data; sem.filter(f => f.data === d && !posta(f)).forEach(f => marcadas.add(f.id)); aberta = null; pinta(); $('#lado').scrollTop = 0; if (!largo.matches) scrollTo({ top: 0, behavior: calmo.matches ? 'auto' : 'smooth' }); }
+  const { auto, sem } = chegada; if (sem.length && !fincando().length) { const d = [...sem].sort(porData)[0].data; sem.filter(f => f.data === d && !posta(f)).forEach(f => marcadas.add(f.id)); aberta = null; if (gl.zoom < .9) gl.zoomPara(1); pinta(); $('#lado').scrollTop = 0; if (!largo.matches) scrollTo({ top: 0, behavior: calmo.matches ? 'auto' : 'smooth' }); }
   if (auto.length) avisa(`${n(auto.length, 'photo', 'photos')} pinned by day.`, () => { auto.forEach(f => Object.assign(f, { lo: null, la: null, lugar: null })); if (aberta && !posta(aberta)) aberta = null; pinta(); return gravaLeve(auto); });
 }
 function configura() { $('#origem').textContent = location.origin; $('#cid').value = cid; $('#cerro').textContent = ''; $('#config').showModal(); }

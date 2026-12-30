@@ -19,9 +19,15 @@ The site cannot read the whole library and never gets a photo's location. The pe
 
 Choose or drop the unzipped export: summary first, then import. Pins land by themselves from the `.json` next to each photo. Lists show 120 photos at a time and only the open photo is kept decoded, so thousands fit.
 
+## Map styles, deep zoom and galaxy (built 2026-12-30)
+
+One zoom from the Milky Way (0.0042) to a single city (130). The page paints a rough world at once; a worker paints 180-texel squares at seven levels with the detailed outlines, and the rough ones show until they arrive.
+
 ## Files
 
-- `js/globe.js`, `earth.js`, `zones.js`, `px.js`, `photo.js`, `samples.js`: came from `globo/moodboard/`.
+- `js/globe.js`: the sphere, the five styles, the zoom. `js/ground.js`: outlines to texels. `js/tiles.js`: the worker. `js/space.js`, `sky-palette.js`, `noise.js`: stars, Moon and galaxy, from WEB-GALAXY. `js/sun.js`: day and night.
+- `js/earth.js`, `assets/map.bin`, `assets/cities.json`: made by `tools/map.mjs` from Natural Earth.
+- `js/zones.js`, `px.js`, `photo.js`, `samples.js`: came from `globo/moodboard/`.
 - `js/google.js`: sign-in and Photos Picker API. `js/download.js`: only the image download, so it can be replaced.
 - `js/takeout.js`: reads the export and matches photos to their `.json`. `js/store.js`: IndexedDB. `js/app.js`: the screen.
 - `relay.mjs`: local relay for the images. `tests/`: fake Google and tests.
@@ -30,4 +36,3 @@ Choose or drop the unzipped export: summary first, then import. Pins land by the
 
 - Trying a real Takeout export.
 - Whether the direct download works with a real photo.
-- The coastlines are coarse up close. Natural Earth would fix that; downloading it needs the user's OK.
