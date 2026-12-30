@@ -1,12 +1,28 @@
 # YOU WERE HERE
 
-Your photos on a pixel-art globe: pick photos from Google Photos, click the globe to say where each one was taken, and click a pin to open the photo in pixel art, with its place and date.
+![A pixel-art globe with photos pinned on it, next to an open photo of a beach and the words YOU WERE HERE](assets/share.png)
+
+**Live: https://saulofilho.github.io/YOU-WERE-HERE/**
+
+Your photos on a pixel-art globe: bring them from Google, and click a pin to open the photo in pixel art, with its place and date.
 
 Plain HTML, CSS and JavaScript. No build, no libraries.
 
 Serve this folder on port 9703 and open http://localhost:9703. Use `localhost`, not `127.0.0.1`: both the Google sign-in and your saved photos belong to one address.
 
-## Connect your Google account
+## Bring your whole library: Google Takeout
+
+The easiest way, and the only one where Google also hands over the places. It needs no Client ID and no relay, and works on GitHub Pages.
+
+1. Open https://takeout.google.com, deselect everything, then select **Google Photos**. You can choose only some albums.
+2. When the export is ready, download it and unzip it. If it comes in several files, unzip all of them into the same folder.
+3. On the site, click **Choose the Takeout folder**, or drop the folder on the page. It says how many photos it found and how many have a place, and you choose what to import.
+
+The browser may call this an "upload". Nothing leaves your computer. Photos Google has no place for wait in the tray. Choosing the same folder again brings only what is missing, so you can stop and carry on. Videos, and photos in the trash or the locked folder, are left out. iPhone photos in HEIC may only open in Safari. A photo that also came through Connect Google Photos appears twice, because Google gives it a different ID in each place.
+
+## Pick a few photos: connect your Google account
+
+Google removed access to the whole library for every site in March 2025. What is left is a window where you pick photos, and they come without a place, so you pin them by hand.
 
 You do this once. The same steps, with links, appear when you click **Connect Google Photos**.
 
@@ -41,10 +57,12 @@ Google gives dates in universal time and the site shows them in this computer's 
 
 With the site running on :9703 and Google Chrome installed:
 
-    node --test tests/relay.test.mjs
-    node tests/browser.mjs connect & node tests/browser.mjs pins & wait
+    node --test tests/relay.test.mjs tests/takeout.test.mjs
+    for g in connect pins files; do node tests/browser.mjs $g & done; wait
 
 To play with the fake Google by hand: `node tests/fake-google.mjs`, then http://localhost:9703/?fake
+
+The icon and the share image are drawn by the site's own code: `node tools/images.mjs` makes them again.
 
 ## Credits
 

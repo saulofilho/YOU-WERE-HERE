@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>images</title>
+<style>@font-face{font-family:MARQUEE;src:url(../fonts/marquee.woff)}canvas{image-rendering:pixelated;margin:8px}</style>
+<script type="module">
+// Draws the site's icon and share image with the site's own globe. tools/images.mjs saves them.
+import { tela, ret, linha, grad, texto } from '../js/px.js'; import { Globo } from '../js/globe.js'; import { converte, pixelar } from '../js/photo.js'; import { FOTOS } from '../js/samples.js';
+await document.fonts.load('32px MARQUEE');
+const globo = (g, w, h, cx, cy, r, lon, lat) => { const gl = new Globo(); gl.mede(w, h, cx, cy, r, g.getImageData(0, 0, w, h)); gl.lon = lon; gl.lat = lat; gl.desenha(g); return gl; };
+const maior = (c, w, h) => { const g = tela(w, h); g.drawImage(c, 0, 0, w, h); document.body.append(g.canvas); return g.canvas.toDataURL('image/png'); };
+function icone(lado) { const g = tela(32, 32); ret(g, 0, 0, 32, 32, '#1c2a94'); globo(g, 32, 32, 16, 17, 13, -50, 0); linha(g, 16, 18, 16, 13, '#ffffff'); ret(g, 9, 4, 15, 12, '#141c4a'); ret(g, 10, 5, 13, 10, '#ff5a4e'); ret(g, 12, 7, 9, 3, '#8ac4f4'); ret(g, 12, 10, 9, 3, '#f8dc98'); ret(g, 18, 7, 2, 2, '#ffffff'); return maior(g.canvas, lado, lado); }
+function partilha() {
+  const W = 400, H = 210, g = tela(W, H); grad(g, 0, 0, W, H, ['#1c2a94', '#2438b0', '#2c49c4']); const gl = globo(g, W, H, 108, 108, 88, -32, 4), x = 224, y = 18, a = pixelar(FOTOS[0].cv, 144, 108);
+  for (const f of [FOTOS[3], FOTOS[1], FOTOS[0]]) { const eu = f === FOTOS[0], [px, py] = gl.ponto(f.lo, f.la).map(Math.round), [qx, qy] = gl.ponto(f.lo, f.la, eu ? 24 : 15), X = Math.round(qx), Y = Math.round(qy) - 9; ret(g, px - 2, py - 1, 5, 2, '#24409c'); linha(g, px, py, X, Y, '#ffffff'); if (eu) for (let i = 12, d = x - 5 - X; i < d; i += 4) { const k = i / d; ret(g, X + i, Y + (y + 54 - Y) * k * k * (3 - 2 * k), 2, 1, '#ff8a7a'); } ret(g, X - 10, Y - 8, 20, 16, '#141c4a'); ret(g, X - 9, Y - 7, 18, 14, eu ? '#ff5a4e' : '#ffffff'); g.drawImage(converte(f.cv).mini, X - 7, Y - 5); }
+  ret(g, x - 5, y - 5, 154, 118, '#141c4a'); ret(g, x - 4, y - 4, 152, 116, '#ffffff'); g.drawImage(a, x, y); texto(g, 'YOU WERE', x - 4, 164, '#ffffff', 32, 'MARQUEE'); texto(g, 'HERE', x - 4, 194, '#ffffff', 32, 'MARQUEE'); return maior(g.canvas, 1200, 630);
+}
+window.imagens = { 'icon.png': icone(64), 'apple-touch-icon.png': icone(192), 'share.png': partilha() };
+</script>

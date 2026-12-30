@@ -45,6 +45,8 @@ pre{font:16px/1.4 PRECINCT,monospace;background:var(--noite);padding:12px;margin
 #recados>div{pointer-events:auto;background:var(--noite);display:flex;align-items:center;gap:12px;padding:0 0 0 16px;max-width:100%}#recados p{padding:10px 12px 10px 0}
 #recados button{align-self:stretch;background:var(--claro);color:var(--noite)}#recados button:hover{background:#fff}#dica button:hover{background:#dce6ff!important}
 #dica{background:#fff!important;color:var(--noite)}#dica button{background:var(--claro);color:var(--noite)}
+#solta{position:fixed;inset:0;z-index:9;background:#141c4ae6;border:8px solid #fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600;text-align:center;pointer-events:none}
+#lado p a{color:#fff;text-underline-offset:3px}
 dialog{border:0;padding:0;width:min(620px,calc(100% - 24px));max-height:calc(100% - 24px);background:#fff;color:var(--noite)}dialog::backdrop{background:#0c1236cc}
 dialog form{padding:28px}dialog h2{font-size:24px;margin-bottom:8px}dialog ol{padding-left:22px;margin:16px 0}dialog li{margin-bottom:8px}dialog a{color:#24409c}dialog code{font:600 15px Plex,sans-serif;user-select:all}
 dialog input#cid{width:100%;border:2px solid #24409c;margin-top:4px}dialog button{background:#dce6ff;color:var(--noite)}dialog button:hover{background:#b8c8ff}dialog button.cheio{background:var(--cobalto);color:#fff}dialog button.cheio:hover{background:#2c49c4}
@@ -53,6 +55,6 @@ dialog input#cid{width:100%;border:2px solid #24409c;margin-top:4px}dialog butto
 @media(max-width:860px){
  #palco{position:sticky;inset:auto;top:0;height:48svh;z-index:1}
  #lado{position:static;width:auto;overflow:visible;padding:20px 16px 40px}
- #foto,#bandeja{scroll-margin-top:calc(48svh + 12px)}
+ #foto,#bandeja,#takeout{scroll-margin-top:calc(48svh + 12px)}
  #zoom{left:10px;bottom:10px}#recados{inset:0;font-size:14px;line-height:1.3}#recados>div{position:absolute;justify-content:space-between;padding-left:12px}#aviso{left:62px;right:10px;bottom:10px}#dica{left:0;right:0;top:0}
 }

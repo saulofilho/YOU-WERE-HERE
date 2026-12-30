@@ -15,14 +15,19 @@ The site cannot read the whole library and never gets a photo's location. The pe
 5. Move, rename, send back to the tray, delete, undo.
 6. Without an account: sample photos, and computer files that land by themselves if they have GPS.
 
+## Google Takeout (built 2026-12-30)
+
+Choose or drop the unzipped export: summary first, then import. Pins land by themselves from the `.json` next to each photo. Lists show 120 photos at a time and only the open photo is kept decoded, so thousands fit.
+
 ## Files
 
 - `js/globe.js`, `earth.js`, `zones.js`, `px.js`, `photo.js`, `samples.js`: came from `globo/moodboard/`.
 - `js/google.js`: sign-in and Photos Picker API. `js/download.js`: only the image download, so it can be replaced.
-- `js/store.js`: IndexedDB. `js/app.js`: the screen.
+- `js/takeout.js`: reads the export and matches photos to their `.json`. `js/store.js`: IndexedDB. `js/app.js`: the screen.
 - `relay.mjs`: local relay for the images. `tests/`: fake Google and tests.
 
 ## Open
 
+- Trying a real Takeout export.
 - Whether the direct download works with a real photo.
 - The coastlines are coarse up close. Natural Earth would fix that; downloading it needs the user's OK.
