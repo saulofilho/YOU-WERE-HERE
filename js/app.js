@@ -31,7 +31,7 @@ $('#desfaz').onclick = async () => { const f = volta; avisa(''); await f?.(); };
 const fincando = () => movendo ? [movendo] : [...marcadas].map(id => fotos.get(id)).filter(Boolean);
 function dica() {
   const l = fincando(), v = seta && gl.inverso(...seta); $('#dica').hidden = !l.length; cv.classList.toggle('finca', !!l.length); if (!l.length) return;
-  const t = movendo ? 'Click the photo’s new place.' : `Click the globe to pin ${n(l.length, 'photo', 'photos')}.`; $('#dica p').textContent = v ? `${t} ${nomeDe(...v)}.` : t;
+  const t = movendo ? 'Click the photo’s new place.' : `Where ${l.length === 1 ? 'was this photo' : `were these ${l.length} photos`} taken${l.every(f => f.data && f.data === l[0].data) ? ` on ${dataLonga(l[0].data)}` : ''}? Click the globe.`; $('#dica p').textContent = v ? `${t} ${nomeDe(...v)}.` : t;
 }
 const larga = () => { movendo = null; marcadas.clear(); pinta(); };
 $('#larga').onclick = larga; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#config').open && fincando().length) larga(); });
@@ -154,12 +154,13 @@ async function abreTakeout(arquivos) {
   } catch (e) { if (!s.aborted) console.error(e); takeoutLivre(s.aborted ? '' : 'That folder could not be read. Try choosing it again.'); }
 }
 async function importa(l, s) {
-  let i = 0, com = 0, sem = 0, ruim = 0, ultima, visto = 0, parou = null; pintaTakeout('Turning into pixel art.', [B('Stop', paraTakeout)], [0, l.length]);
+  let i = 0, com = 0, sem = 0, ruim = 0, ja = 0, ultima, visto = 0, parou = null; pintaTakeout('Turning into pixel art.', [B('Stop', paraTakeout)], [0, l.length]);
   const braco = async () => { while (i < l.length && !s.aborted && !parou) { const f = l[i++];
-    try { const p = await nova({ id: f.id, origem: 'takeout', nomeArq: f.nome, data: f.data, lo: f.lo, la: f.la, lugar: f.la === null ? null : nomeDe(f.lo, f.la) }, await abreImagem(f.file)); if (posta(p)) { com++; ultima = p; } else sem++; } catch (e) { if (e.tipo === 'banco') parou = e; else ruim++; }
-    const feitas = com + sem + ruim; pintaTakeout(`Turning into pixel art: ${feitas} of ${l.length}.`, null, [feitas, l.length]); if (performance.now() - visto > 2000) { visto = performance.now(); pinta(); } await new Promise(r => setTimeout(r)); } };
+    try { const g = gemea('google', f.nome, f.data); if (g) { if (f.la !== null && !posta(g)) { Object.assign(g, { lo: f.lo, la: f.la, lugar: nomeDe(f.lo, f.la) }); marcadas.delete(g.id); await grava([g]); com++; ultima = g; } else ja++; continue; }
+      const p = await nova({ id: f.id, origem: 'takeout', nomeArq: f.nome, data: f.data, lo: f.lo, la: f.la, lugar: f.la === null ? null : nomeDe(f.lo, f.la) }, await abreImagem(f.file)); if (posta(p)) { com++; ultima = p; } else sem++; } catch (e) { if (e.tipo === 'banco') parou = e; else ruim++; }
+    const feitas = com + sem + ruim + ja; pintaTakeout(`Turning into pixel art: ${feitas} of ${l.length}.`, null, [feitas, l.length]); if (performance.now() - visto > 2000) { visto = performance.now(); pinta(); } await new Promise(r => setTimeout(r)); } };
   await Promise.all([1, 2, 3].map(braco)); if (ultima && !aberta && !fincando().length) gl.para(ultima.lo, ultima.la); pinta();
-  takeoutLivre([s.aborted && 'Stopped. Choose the same folder to carry on.', parou && 'The browser ran out of space or would not save. What came in before that is here.', com && `${n(com, 'photo', 'photos')} went to the globe.`, sem && `${sem} ${sem === 1 ? 'is' : 'are'} in the tray.`, ruim && `${n(ruim, 'file', 'files')} did not open in this browser. If they are HEIC, try Safari.`].filter(Boolean).join(' '));
+  takeoutLivre([s.aborted && 'Stopped. Choose the same folder to carry on.', parou && 'The browser ran out of space or would not save. What came in before that is here.', com && `${n(com, 'photo', 'photos')} went to the globe.`, sem && `${sem} ${sem === 1 ? 'is' : 'are'} in the tray.`, ja && `${n(ja, 'was', 'were')} already here.`, ruim && `${n(ruim, 'file', 'files')} did not open in this browser. If they are HEIC, try Safari.`].filter(Boolean).join(' '));
 }
 $('#pasta').onchange = e => { const l = deInput(e.target.files); e.target.value = ''; if (l.length) abreTakeout(l); };
 let sobre = 0; const temArquivo = e => [...(e.dataTransfer?.types || [])].includes('Files');
@@ -168,7 +169,13 @@ addEventListener('drop', async e => { if (!temArquivo(e)) return; e.preventDefau
 takeoutLivre();
 // ---------- Google ----------
 const idGuardado = () => { try { return localStorage.getItem('globo-fotos:client-id') || ''; } catch { return ''; } }; let cid = SIMULADO ? 'simulado.apps.googleusercontent.com' : idGuardado();
-const goo = new GoogleFotos({ clientId: () => cid, jaTem: id => fotos.has(`google:${id}`), aoMudar: pintaGoogle, async aoItem(i, b) { await nova({ id: `google:${i.id}`, origem: 'google', nomeArq: i.mediaFile.filename || null, data: dia(i.createTime), lo: null, la: null, lugar: null }, await abreImagem(b)); pinta(); } });
+// ---------- places Google leaves out ----------
+// a photo with no place goes with the ones already pinned on the same day, if those are all close together
+function lugarDoDia(data) { if (!data) return null; const l = [...fotos.values()].filter(f => f.data === data && posta(f) && f.origem !== 'exemplo'), a = l[0], r = Math.PI / 180; if (!a) return null; const longe = f => Math.sin(a.la * r) * Math.sin(f.la * r) + Math.cos(a.la * r) * Math.cos(f.la * r) * Math.cos((a.lo - f.lo) * r) < Math.cos(100 / 6371); return l.some(longe) ? null : { lo: a.lo, la: a.la, lugar: a.lugar }; }
+// the same photo through the other route: same file name, and the same day give or take one (time zones)
+const gemea = (origem, nome, data) => nome && data ? [...fotos.values()].find(f => f.origem === origem && f.nomeArq === nome && f.data && Math.abs(Date.parse(f.data) - Date.parse(data)) <= 864e5) : null;
+let chegada = { auto: [], sem: [], rep: 0 };
+const goo = new GoogleFotos({ clientId: () => cid, jaTem: id => fotos.has(`google:${id}`), aoMudar: pintaGoogle, async aoItem(i, b) { const nomeArq = i.mediaFile.filename || null, data = dia(i.createTime); if (gemea('takeout', nomeArq, data)) { chegada.rep++; return; } const f = await nova({ id: `google:${i.id}`, origem: 'google', nomeArq, data, lo: null, la: null, lugar: null, ...lugarDoDia(data) }, await abreImagem(b)); (posta(f) ? chegada.auto : chegada.sem).push(f); pinta(); } });
 const ERROS = {
   'fechou-login': 'The sign-in window was closed before it finished.', 'bloqueou-login': 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.', recusou: 'Access to the photos was not granted. You cannot pick any without it.',
   login: 'Google refused the sign-in. Check that the Client ID is right, that it lists this origin, and that your email is a test user.', 'api-desligada': 'The Google Photos Picker API is not enabled in your Google project. After you enable it, wait a few minutes.',
@@ -178,9 +185,9 @@ const ERROS = {
 function pintaGoogle(fase = 'livre', d = {}) {
   const segue = () => cid ? goo.segue() : configura(), cancela = B('Cancel', () => goo.cancela()); let t, b;
   const janela = d.bloqueada ? 'The browser blocked the window. Allow pop-ups for this site and click again. ' : '';
-  if (fase === 'livre') { t = d.fim ? d.fim.n ? `${n(d.fim.n, 'photo is', 'photos are')} in the tray, waiting for a place.` : d.fim.repetidas ? 'Those photos were already here.' : 'No photos were picked.' : 'You pick the photos in a Google window. Google does not say where they were taken, so you place the pins.'; b = [B(goo.conectado ? 'Pick more photos' : 'Connect Google Photos', segue, 1), goo.conectado ? B('Sign out', () => goo.sai()) : !SIMULADO && cid && B('Change the Client ID', configura)]; }
+  if (fase === 'livre') { t = d.fim ? chegada.auto.length + chegada.sem.length ? resumo() : d.fim.repetidas || chegada.rep ? 'Those photos were already here.' : 'No photos were picked.' : 'You pick the photos in a Google window. Google leaves out where they were taken, so you show it on the globe, one day at a time. Days you already pinned are placed for you.'; b = [B(goo.conectado ? 'Pick more photos' : 'Connect Google Photos', segue, 1), goo.conectado ? B('Sign out', () => goo.sai()) : !SIMULADO && cid && B('Change the Client ID', configura)]; }
   if (fase === 'entrando') { t = 'Sign in to your account in the Google window.'; b = [cancela]; }
-  if (fase === 'preparando') { t = 'Getting ready.'; b = [cancela]; }
+  if (fase === 'preparando') { chegada = { auto: [], sem: [], rep: 0 }; t = 'Getting ready.'; b = [cancela]; }
   if (fase === 'pronto') { t = `${janela}Account connected. Pick your photos and press Done.`; b = [B('Open Google Photos', () => goo.abreJanela(), 1), cancela]; }
   if (fase === 'esperando') { t = `${janela}Waiting for your photos. If you closed the window before pressing Done, open it again.`; b = [B('Open again', () => goo.abreJanela()), cancela]; }
   if (fase === 'listando') { t = 'Getting the list of photos.'; b = [cancela]; }
@@ -189,7 +196,12 @@ function pintaGoogle(fase = 'livre', d = {}) {
   if (fase === 'parcial') { t = `${n(d.ruins, 'photo', 'photos')} did not arrive. The others are already in the tray.`; b = [B('Try the missing ones', segue, 1), B('Leave it', () => goo.cancela())]; }
   if (fase === 'erro') { t = ERROS[d.tipo] || ERROS.outro; b = [B('Try again', segue, 1), !SIMULADO && ['login', 'api-desligada'].includes(d.tipo) && B('See the steps', configura), goo.etapa !== 'sessao' && cancela]; }
   $('#gtexto').textContent = t; $('#gcomando').hidden = d.tipo !== 'repassador'; $('#gbarra').hidden = fase !== 'baixando'; if (fase === 'baixando') { $('#gbarra').max = Math.max(1, d.total); $('#gbarra').value = d.n; }
-  troca2('#gbotoes', b);
+  troca2('#gbotoes', b); if (d.fim) chegou();
+}
+const resumo = () => { const { auto, sem } = chegada; return [`${n(auto.length + sem.length, 'photo', 'photos')} arrived.`, auto.length && `${n(auto.length, 'was', 'were')} pinned with others from the same day.`, sem.length && `${n(sem.length, 'needs', 'need')} a place: click the globe.`].filter(Boolean).join(' '); };
+function chegou() { // go straight to pinning, starting with the first day that has no place
+  const { auto, sem } = chegada; if (sem.length && !fincando().length) { const d = [...sem].sort(porData)[0].data; sem.filter(f => f.data === d && !posta(f)).forEach(f => marcadas.add(f.id)); aberta = null; pinta(); $('#lado').scrollTop = 0; if (!largo.matches) scrollTo({ top: 0, behavior: calmo.matches ? 'auto' : 'smooth' }); }
+  if (auto.length) avisa(`${n(auto.length, 'photo', 'photos')} pinned by day.`, () => { auto.forEach(f => Object.assign(f, { lo: null, la: null, lugar: null })); if (aberta && !posta(aberta)) aberta = null; pinta(); return gravaLeve(auto); });
 }
 function configura() { $('#origem').textContent = location.origin; $('#cid').value = cid; $('#cerro').textContent = ''; $('#config').showModal(); }
 $('#cfecha').onclick = () => $('#config').close();

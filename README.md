@@ -18,11 +18,11 @@ The easiest way, and the only one where Google also hands over the places. It ne
 2. When the export is ready, download it and unzip it. If it comes in several files, unzip all of them into the same folder.
 3. On the site, click **Choose the Takeout folder**, or drop the folder on the page. It says how many photos it found and how many have a place, and you choose what to import.
 
-The browser may call this an "upload". Nothing leaves your computer. Photos Google has no place for wait in the tray. Choosing the same folder again brings only what is missing, so you can stop and carry on. Videos, and photos in the trash or the locked folder, are left out. iPhone photos in HEIC may only open in Safari. A photo that also came through Connect Google Photos appears twice, because Google gives it a different ID in each place.
+The browser may call this an "upload". Nothing leaves your computer. Photos Google has no place for wait in the tray. Choosing the same folder again brings only what is missing, so you can stop and carry on. Videos, and photos in the trash or the locked folder, are left out. iPhone photos in HEIC may only open in Safari. A photo that already came through Connect Google Photos is not repeated: it gets its place from the export.
 
 ## Pick a few photos: connect your Google account
 
-Google removed access to the whole library for every site in March 2025. What is left is a window where you pick photos, and they come without a place, so you pin them by hand.
+Google removed access to the whole library for every site in March 2025. What is left is a window where you pick photos, and they come without a place. The site asks you day by day: click the globe and the whole day is pinned. Photos from a day you already pinned go to the same place by themselves, unless that day has pins more than 100 km apart. You can undo or move any of them.
 
 You do this once. The same steps, with links, appear when you click **Connect Google Photos**.
 
