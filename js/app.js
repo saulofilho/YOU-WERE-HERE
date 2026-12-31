@@ -222,6 +222,7 @@ function pintaGoogle(fase = 'livre', d = {}) {
   if (fase === 'venceu') { t = 'Your Google sign-in expired. Sign in again to carry on where you stopped.'; b = [B('Sign in again', segue, 1), cancela]; }
   if (fase === 'parcial') { t = `${n(d.ruins, 'photo', 'photos')} did not arrive. The others are already in the tray.`; b = [B('Try the missing ones', segue, 1), B('Leave it', () => goo.cancela())]; }
   if (fase === 'erro') { t = ERROS[d.tipo] || ERROS.outro; b = [B('Try again', segue, 1), !SIMULADO && ['login', 'api-desligada'].includes(d.tipo) && B('See the steps', configura), goo.etapa !== 'sessao' && cancela]; }
+  if (fase === 'livre' && !navigator.onLine) { t = 'No internet, so Google Photos is out of reach. The photos already here are safe, and Takeout folders and files from this computer still work.'; b = []; }
   $('#gtexto').textContent = t; $('#gcomando').hidden = d.tipo !== 'repassador'; $('#gbarra').hidden = fase !== 'baixando'; if (fase === 'baixando') { $('#gbarra').max = Math.max(1, d.total); $('#gbarra').value = d.n; }
   troca2('#gbotoes', b); if (d.fim) chegou();
 }
@@ -233,7 +234,10 @@ function chegou() { // go straight to pinning, starting with the first day that 
 function configura() { $('#origem').textContent = location.origin; $('#cid').value = cid; $('#cerro').textContent = ''; $('#config').showModal(); }
 $('#cfecha').onclick = () => $('#config').close();
 $('#fconfig').onsubmit = e => { const v = $('#cid').value.trim(); if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(v)) { e.preventDefault(); $('#cerro').textContent = /^GOCSPX/.test(v) ? 'That is the client secret. Paste the Client ID, which ends in .apps.googleusercontent.com.' : 'The Client ID ends in .apps.googleusercontent.com.'; return; } cid = v; try { localStorage.setItem('globo-fotos:client-id', v); } catch { /* this visit only */ } carregaGsi().catch(() => {}); pintaGoogle(); };
+// ---------- no internet ----------
+const semRede = () => { if (!volta) avisa('No internet. Your globe, Takeout folders and files from this computer still work. Google Photos waits for the connection.'); };
+for (const e of ['offline', 'online']) addEventListener(e, () => { if (goo.fase === 'livre') pintaGoogle(); if (e === 'offline') semRede(); else { if (cid) carregaGsi().catch(() => {}); if (!volta) avisa('The internet is back, and so is Google Photos.'); } });
 // ---------- start ----------
 $('#simulado').hidden = !SIMULADO; pintaGoogle(); if (cid) carregaGsi().catch(() => {});
 try { const l = await banco.todas(); for (let i = 0; i < l.length; i += 64) await Promise.all(l.slice(i, i + 64).map(async f => { try { f.cvMini = await paraTela(f.mini); f.url = URL.createObjectURL(f.arte); fotos.set(f.id, f); } catch (e) { console.error('damaged saved photo', f.id, e); } })); } catch (e) { console.error(e); avisa('The browser would not open your saved photos.'); }
-pinta();
+pinta(); if (!navigator.onLine && $('#aviso').hidden) semRede();

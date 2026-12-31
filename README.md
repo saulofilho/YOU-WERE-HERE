@@ -45,6 +45,10 @@ Google says changes can take from 5 minutes to a few hours. The sign-in should w
 
 Google also has a **Personal** mode (https://console.cloud.google.com/auth/overview/personal), for the account that created the project only, with no test users and no warning. The choice cannot be undone in that project.
 
+## Install it
+
+YOU WERE HERE is an app: install it from the browser menu ("Install", or "Add to Home Screen" on a phone) and it opens in its own window, also without internet. `sw.js` lists the files it keeps; it is generated, and needs a rebuild when a file is added, renamed or removed.
+
 ## The relay
 
     node relay.mjs
@@ -60,6 +64,8 @@ To see which path was used, open the browser console: the line starts with `[you
 In this browser's IndexedDB: the pixel-art version, date, place and file name. In localStorage: the Client ID, which is not a secret. The token lives only in the tab's memory. The original photo is not kept.
 
 Google gives dates in universal time and the site shows them in this computer's time zone. A photo taken far away around midnight can be off by one day.
+
+Without internet the globe, the saved photos, Takeout and files from the computer keep working. Google Photos needs the connection, and the page says so.
 
 ## Tests
 
